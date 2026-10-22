@@ -143,8 +143,8 @@ struct mctp_binding_astlpc {
 #define astlpc_prlog(ctx, lvl, fmt, ...)                                       \
 	do {                                                                   \
 		bool __bmc = ((ctx)->mode == MCTP_BINDING_ASTLPC_MODE_BMC);    \
-		mctp_prlog(lvl, pr_fmt("%s: " fmt), __bmc ? "bmc" : "host",    \
-			   ##__VA_ARGS__);                                     \
+		mctp_prlog(lvl, pr_fmt("%s: " fmt),                            \
+			   __bmc ? "bmc" : "host", ##__VA_ARGS__);             \
 	} while (0)
 
 #define astlpc_prerr(ctx, fmt, ...)                                            \
@@ -218,7 +218,12 @@ void astlpc_pktbuf_protect_v3(struct mctp_pktbuf *pkt)
 
 	code = htobe32(crc32(mctp_pktbuf_hdr(pkt), mctp_pktbuf_size(pkt)));
 	mctp_prdebug("%s: 0x%" PRIx32, __func__, code);
-	mctp_pktbuf_push(pkt, &code, 4);
+	if (mctp_pktbuf_push(pkt, &code, 4) != 0) {
+		/* The protection code was not appended: without it the
+		 * transmitted frame will fail v3 validation at the
+		 * receiver. */
+		mctp_prdebug("%s: cannot append protection code", __func__);
+	}
 }
 
 bool astlpc_pktbuf_validate_v3(struct mctp_pktbuf *pkt)

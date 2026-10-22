@@ -270,7 +270,14 @@ static void mctp_rx_consume_one(struct mctp_binding_serial *serial, uint8_t c)
 		if (c == MCTP_SERIAL_ESCAPE) {
 			serial->rx_state = STATE_DATA_ESCAPED;
 		} else {
-			mctp_pktbuf_push(pkt, &c, 1);
+			if (mctp_pktbuf_push(pkt, &c, 1) != 0) {
+				/* Buffer full: drop the frame and resync. Without
+				 * this check the byte would be silently
+				 * truncated from the message body. */
+				mctp_prdebug("rx buffer full, dropping frame");
+				serial->rx_state = STATE_WAIT_SYNC_START;
+				break;
+			}
 			serial->rx_fcs_calc =
 				crc_16_ccitt_byte(serial->rx_fcs_calc, c);
 			if (pkt->end - pkt->mctp_hdr_off == serial->rx_exp_len)
@@ -280,7 +287,12 @@ static void mctp_rx_consume_one(struct mctp_binding_serial *serial, uint8_t c)
 
 	case STATE_DATA_ESCAPED:
 		c ^= 0x20;
-		mctp_pktbuf_push(pkt, &c, 1);
+		if (mctp_pktbuf_push(pkt, &c, 1) != 0) {
+			/* Buffer full: drop the frame and resync. */
+			mctp_prdebug("rx buffer full, dropping frame");
+			serial->rx_state = STATE_WAIT_SYNC_START;
+			break;
+		}
 		serial->rx_fcs_calc = crc_16_ccitt_byte(serial->rx_fcs_calc, c);
 		if (pkt->end - pkt->mctp_hdr_off == serial->rx_exp_len)
 			serial->rx_state = STATE_WAIT_FCS1;
