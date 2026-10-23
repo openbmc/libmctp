@@ -1,0 +1,78 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e5cc4478_a6288625",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-10-23T04:06:00Z",
+      "side": 1,
+      "message": "Can you elaborate on how this can happen? we should be transitioning to STATE_WAIT_FCS1 before it is possible to fill the rx buffer.",
+      "range": {
+        "startLine": 12,
+        "startChar": 2,
+        "endLine": 13,
+        "endChar": 36
+      },
+      "revId": "ba275212af9c25977b9383b4686cee1ab375328a",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a9f14993_1f7ed103",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-10-23T04:06:00Z",
+      "side": 1,
+      "message": "The astlpc change looks reasonable, but I\u0027ll need some information on how it\u0027s possible to hit the serial case; the testing section only seems to describe the astlpc failure mode?",
+      "revId": "ba275212af9c25977b9383b4686cee1ab375328a",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c4e0d972_21402228",
+        "filename": "astlpc.c",
+        "patchSetId": 1
+      },
+      "lineNbr": 147,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-10-23T04:06:00Z",
+      "side": 1,
+      "message": "Seems unrelated?",
+      "revId": "ba275212af9c25977b9383b4686cee1ab375328a",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5fb52586_f0c0afc7",
+        "filename": "astlpc.c",
+        "patchSetId": 1
+      },
+      "lineNbr": 224,
+      "author": {
+        "id": 1000016
+      },
+      "writtenOn": "2026-10-23T04:06:00Z",
+      "side": 1,
+      "message": "Should we fail the TX then?",
+      "revId": "ba275212af9c25977b9383b4686cee1ab375328a",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
