@@ -113,7 +113,7 @@ struct mctp_astlpc_protocol {
 	uint16_t version;
 	uint32_t (*packet_size)(uint32_t body);
 	uint32_t (*body_size)(uint32_t packet);
-	void (*pktbuf_protect)(struct mctp_pktbuf *pkt);
+	int (*pktbuf_protect)(struct mctp_pktbuf *pkt);
 	bool (*pktbuf_validate)(struct mctp_pktbuf *pkt);
 };
 
@@ -143,8 +143,8 @@ struct mctp_binding_astlpc {
 #define astlpc_prlog(ctx, lvl, fmt, ...)                                       \
 	do {                                                                   \
 		bool __bmc = ((ctx)->mode == MCTP_BINDING_ASTLPC_MODE_BMC);    \
-		mctp_prlog(lvl, pr_fmt("%s: " fmt), __bmc ? "bmc" : "host",    \
-			   ##__VA_ARGS__);                                     \
+		mctp_prlog(lvl, pr_fmt("%s: " fmt),                            \
+			   __bmc ? "bmc" : "host", ##__VA_ARGS__);             \
 	} while (0)
 
 #define astlpc_prerr(ctx, fmt, ...)                                            \
@@ -187,9 +187,10 @@ static uint32_t astlpc_body_size_v1(uint32_t packet)
 	return packet - 4;
 }
 
-void astlpc_pktbuf_protect_v1(struct mctp_pktbuf *pkt)
+int astlpc_pktbuf_protect_v1(struct mctp_pktbuf *pkt)
 {
 	(void)pkt;
+	return 0;
 }
 
 bool astlpc_pktbuf_validate_v1(struct mctp_pktbuf *pkt)
@@ -212,13 +213,21 @@ static uint32_t astlpc_body_size_v3(uint32_t packet)
 	return packet - 4 - 4;
 }
 
-void astlpc_pktbuf_protect_v3(struct mctp_pktbuf *pkt)
+int astlpc_pktbuf_protect_v3(struct mctp_pktbuf *pkt)
 {
 	uint32_t code;
 
 	code = htobe32(crc32(mctp_pktbuf_hdr(pkt), mctp_pktbuf_size(pkt)));
 	mctp_prdebug("%s: 0x%" PRIx32, __func__, code);
-	mctp_pktbuf_push(pkt, &code, 4);
+	if (mctp_pktbuf_push(pkt, &code, 4) != 0) {
+		/* The protection code could not be appended: without it the
+		 * transmitted frame would fail v3 validation at the
+		 * receiver. Fail the TX rather than sending a frame that
+		 * cannot validate. */
+		mctp_prdebug("%s: cannot append protection code", __func__);
+		return -1;
+	}
+	return 0;
 }
 
 bool astlpc_pktbuf_validate_v3(struct mctp_pktbuf *pkt)
@@ -855,7 +864,9 @@ static int mctp_binding_astlpc_tx(struct mctp_binding *b,
 	mctp_astlpc_lpc_write(astlpc, &len_be, astlpc->layout.tx.offset,
 			      sizeof(len_be));
 
-	astlpc->proto->pktbuf_protect(pkt);
+	if (astlpc->proto->pktbuf_protect(pkt) != 0) {
+		return -EIO;
+	}
 	len = mctp_pktbuf_size(pkt);
 
 	mctp_astlpc_lpc_write(astlpc, hdr, astlpc->layout.tx.offset + 4, len);
