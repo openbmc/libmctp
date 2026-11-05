@@ -702,7 +702,8 @@ int main(int argc, char *const *argv)
 	if (rc <= 0) {
 		rc = socket_init(ctx);
 		if (rc) {
-			fprintf(stderr, "Failed to initialse socket: %d\n", rc);
+			fprintf(stderr, "Failed to initialise socket: %d\n",
+				rc);
 			goto cleanup_binding;
 		}
 	} else {
