@@ -1441,7 +1441,7 @@ static void astlpc_test_async_exchange(void)
 	assert(pollfd.events & POLLOUT);
 
 	/* (5)
-	 * Dequeue the message from (1) on the host side, allowing transmisson of the outstanding
+	 * Dequeue the message from (1) on the host side, allowing transmission of the outstanding
 	 * ownership transfer command from (3)
 	 */
 	mctp_astlpc_poll(ctx.host.astlpc);
