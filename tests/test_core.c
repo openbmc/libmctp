@@ -81,7 +81,7 @@ static uint8_t get_tag()
  * receive_pktbuf bypasses all bindings and directly invokes mctp_bus_rx.
  * This is necessary in order invoke test cases on the core functionality.
  * The memory allocated for the mctp packet is capped at MCTP_BTU
- * size, however, the mimiced rx pkt still retains the len parameter.
+ * size, however, the mimicked rx pkt still retains the len parameter.
  * This allows to mimic packets larger than a sane memory allocator can
  * provide.
  */
