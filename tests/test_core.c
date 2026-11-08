@@ -536,6 +536,57 @@ static void mctp_core_test_rx_with_tag_multifragment()
 	mctp_destroy(mctp);
 }
 
+/* Messages with the same tag and different TO are reassembled separately */
+static void mctp_core_test_rx_interleaved_tag_owner()
+{
+	struct mctp *mctp = NULL;
+	struct mctp_binding_test *binding = NULL;
+	struct test_params test_param;
+	static uint8_t test_payload[2 * MCTP_BTU];
+	uint8_t tag = get_tag();
+	struct pktbuf pktbuf;
+	uint8_t flags_seq_tag;
+
+	memset(test_payload, 0, sizeof(test_payload));
+	test_param.seen = false;
+	test_param.message_size = 0;
+	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
+	mctp_set_rx_all(mctp, rx_message, &test_param);
+	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.dest = TEST_DEST_EID;
+	pktbuf.hdr.src = TEST_SRC_EID;
+
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) |
+			MCTP_HDR_FLAG_TO | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) |
+			MCTP_HDR_FLAG_TO | tag;
+	receive_one_fragment(binding, test_payload, 10, flags_seq_tag, &pktbuf);
+
+	assert(test_param.seen);
+	assert(test_param.message_size == MCTP_BTU + 10);
+	assert(test_param.msg_tag == tag);
+	assert(test_param.tag_owner);
+
+	test_param.seen = false;
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, 20, flags_seq_tag, &pktbuf);
+
+	assert(test_param.seen);
+	assert(test_param.message_size == MCTP_BTU + 20);
+	assert(test_param.msg_tag == tag);
+	assert(!test_param.tag_owner);
+
+	mctp_binding_test_destroy(binding);
+	mctp_destroy(mctp);
+}
+
 /*
  * This test case covers null destination eid. MCTP
  * daemon might query endpoint (i.e., Get Endpoint
@@ -690,6 +741,7 @@ static const struct {
 	TEST_CASE(mctp_core_test_exhaust_context_buffers),
 	TEST_CASE(mctp_core_test_rx_with_tag),
 	TEST_CASE(mctp_core_test_rx_with_tag_multifragment),
+	TEST_CASE(mctp_core_test_rx_interleaved_tag_owner),
 	TEST_CASE(mctp_core_test_rx_with_null_dst_eid),
 	TEST_CASE(mctp_core_test_rx_with_broadcast_dst_eid),
 	TEST_CASE(mctp_core_test_tx_alloc_tag),

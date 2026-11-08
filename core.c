@@ -151,7 +151,8 @@ static void *mctp_msg_dup(const void *msg, size_t msg_len, struct mctp *mctp)
 
 /* Message reassembly */
 static struct mctp_msg_ctx *mctp_msg_ctx_lookup(struct mctp *mctp, uint8_t src,
-						uint8_t dest, uint8_t tag)
+						uint8_t dest, uint8_t tag,
+						bool tag_owner)
 {
 	unsigned int i;
 
@@ -160,7 +161,7 @@ static struct mctp_msg_ctx *mctp_msg_ctx_lookup(struct mctp *mctp, uint8_t src,
 	for (i = 0; i < ARRAY_SIZE(mctp->msg_ctxs); i++) {
 		struct mctp_msg_ctx *ctx = &mctp->msg_ctxs[i];
 		if (ctx->buf && ctx->src == src && ctx->dest == dest &&
-		    ctx->tag == tag)
+		    ctx->tag == tag && ctx->tag_owner == tag_owner)
 			return ctx;
 	}
 
@@ -168,7 +169,8 @@ static struct mctp_msg_ctx *mctp_msg_ctx_lookup(struct mctp *mctp, uint8_t src,
 }
 
 static struct mctp_msg_ctx *mctp_msg_ctx_create(struct mctp *mctp, uint8_t src,
-						uint8_t dest, uint8_t tag)
+						uint8_t dest, uint8_t tag,
+						bool tag_owner)
 {
 	struct mctp_msg_ctx *ctx = NULL;
 	unsigned int i;
@@ -187,6 +189,7 @@ static struct mctp_msg_ctx *mctp_msg_ctx_create(struct mctp *mctp, uint8_t src,
 	ctx->src = src;
 	ctx->dest = dest;
 	ctx->tag = tag;
+	ctx->tag_owner = tag_owner;
 
 	ctx->buf_size = 0;
 	ctx->buf_alloc_size = mctp->max_message_size;
@@ -607,12 +610,13 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 		/* start of a new message - start the new context for
 		 * future message reception. If an existing context is
 		 * already present, drop it. */
-		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag);
+		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag,
+					  tag_owner);
 		if (ctx) {
 			mctp_msg_ctx_reset(ctx);
 		} else {
 			ctx = mctp_msg_ctx_create(mctp, hdr->src, hdr->dest,
-						  tag);
+						  tag, tag_owner);
 			/* If context creation fails due to exhaution of contexts we
 			* can support, drop the packet */
 			if (!ctx) {
@@ -635,7 +639,8 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 		break;
 
 	case MCTP_HDR_FLAG_EOM:
-		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag);
+		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag,
+					  tag_owner);
 		if (!ctx)
 			goto out;
 
@@ -669,7 +674,8 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 
 	case 0:
 		/* Neither SOM nor EOM */
-		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag);
+		ctx = mctp_msg_ctx_lookup(mctp, hdr->src, hdr->dest, tag,
+					  tag_owner);
 		if (!ctx)
 			goto out;
 
