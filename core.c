@@ -198,10 +198,10 @@ static struct mctp_msg_ctx *mctp_msg_ctx_create(struct mctp *mctp, uint8_t src,
 	return ctx;
 }
 
-static void mctp_msg_ctx_drop(struct mctp_bus *bus, struct mctp_msg_ctx *ctx)
+static void mctp_msg_ctx_drop(struct mctp *mctp, struct mctp_msg_ctx *ctx)
 {
 	/* Free and mark as unused */
-	__mctp_msg_free(ctx->buf, bus->mctp);
+	__mctp_msg_free(ctx->buf, mctp);
 	ctx->buf = NULL;
 }
 
@@ -627,7 +627,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 
 		rc = mctp_msg_ctx_add_pkt(ctx, pkt);
 		if (rc) {
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 		} else {
 			ctx->last_seq = seq;
 		}
@@ -645,7 +645,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_prdebug(
 				"Sequence number %d does not match expected %d",
 				seq, exp_seq);
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 			goto out;
 		}
 
@@ -655,7 +655,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_prdebug("Unexpected fragment size. Expected"
 				     " less than %zu, received = %zu",
 				     ctx->fragment_size, len);
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 			goto out;
 		}
 
@@ -664,7 +664,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_rx(mctp, bus, ctx->src, ctx->dest, tag_owner, tag,
 				ctx->buf, ctx->buf_size);
 
-		mctp_msg_ctx_drop(bus, ctx);
+		mctp_msg_ctx_drop(mctp, ctx);
 		break;
 
 	case 0:
@@ -678,7 +678,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_prdebug(
 				"Sequence number %d does not match expected %d",
 				seq, exp_seq);
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 			goto out;
 		}
 
@@ -688,13 +688,13 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_prdebug("Unexpected fragment size. Expected = %zu "
 				     "received = %zu",
 				     ctx->fragment_size, len);
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 			goto out;
 		}
 
 		rc = mctp_msg_ctx_add_pkt(ctx, pkt);
 		if (rc) {
-			mctp_msg_ctx_drop(bus, ctx);
+			mctp_msg_ctx_drop(mctp, ctx);
 			goto out;
 		}
 		ctx->last_seq = seq;
