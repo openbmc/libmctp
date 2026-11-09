@@ -82,6 +82,8 @@ struct mctp_msg_ctx {
 	size_t buf_size;
 	size_t buf_alloc_size;
 	size_t fragment_size;
+	uint32_t timeout_ms;
+	uint64_t last_rx;
 };
 
 struct mctp_req_tag {
