@@ -40,8 +40,8 @@ static int mctp_binding_bridge_tx(struct mctp_binding *b,
 	return 0;
 }
 
-static void mctp_binding_bridge_rx(struct mctp_binding_bridge *binding,
-				   uint8_t key)
+static void mctp_binding_bridge_rx_flags(struct mctp_binding_bridge *binding,
+					 uint8_t flags_seq_tag, uint8_t key)
 {
 	struct mctp_pktbuf *pkt;
 	struct mctp_hdr *hdr;
@@ -51,7 +51,7 @@ static void mctp_binding_bridge_rx(struct mctp_binding_bridge *binding,
 	assert(pkt);
 
 	hdr = mctp_pktbuf_hdr(pkt);
-	hdr->flags_seq_tag = MCTP_HDR_FLAG_SOM | MCTP_HDR_FLAG_EOM;
+	hdr->flags_seq_tag = flags_seq_tag;
 
 	/* arbitrary src/dest, as we're bridging */
 	hdr->src = 1;
@@ -63,6 +63,13 @@ static void mctp_binding_bridge_rx(struct mctp_binding_bridge *binding,
 	binding->rx_count++;
 	mctp_bus_rx(&binding->binding, pkt);
 	mctp_pktbuf_free(pkt);
+}
+
+static void mctp_binding_bridge_rx(struct mctp_binding_bridge *binding,
+				   uint8_t key)
+{
+	mctp_binding_bridge_rx_flags(
+		binding, MCTP_HDR_FLAG_SOM | MCTP_HDR_FLAG_EOM, key);
 }
 
 static struct mctp_binding_bridge *mctp_binding_bridge_init(char *name)
@@ -103,6 +110,13 @@ int main(void)
 	assert(ctx->bindings[1]->tx_count == 1);
 	assert(ctx->bindings[0]->tx_count == 1);
 	assert(ctx->bindings[0]->last_pkt_data == 0x55);
+
+	/* Drop a partial message on a sequence error */
+	mctp_binding_bridge_rx_flags(ctx->bindings[0], MCTP_HDR_FLAG_SOM, 0x11);
+	mctp_binding_bridge_rx_flags(
+		ctx->bindings[0], MCTP_HDR_FLAG_EOM | (2 << MCTP_HDR_SEQ_SHIFT),
+		0x22);
+	assert(ctx->bindings[1]->tx_count == 1);
 
 	__mctp_free(ctx->bindings[1]);
 	__mctp_free(ctx->bindings[0]);
