@@ -77,6 +77,7 @@ struct mctp_msg_ctx {
 	uint8_t src;
 	uint8_t dest;
 	uint8_t tag;
+	bool tag_owner;
 	uint8_t last_seq;
 	size_t buf_size;
 	size_t buf_alloc_size;
