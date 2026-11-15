@@ -149,6 +149,7 @@ static void mctp_core_test_simple_rx()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -179,6 +180,7 @@ static void mctp_core_test_receive_equal_length_fragments()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -220,6 +222,7 @@ static void mctp_core_test_receive_unexpected_smaller_middle_fragment()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -260,6 +263,7 @@ static void mctp_core_test_receive_unexpected_bigger_middle_fragment()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -301,6 +305,7 @@ static void mctp_core_test_receive_smaller_end_fragment()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -343,6 +348,7 @@ static void mctp_core_test_receive_bigger_end_fragment()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -380,6 +386,7 @@ static void mctp_core_test_drop_large_fragments()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -414,6 +421,7 @@ static void mctp_core_test_exhaust_context_buffers()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -469,6 +477,7 @@ static void mctp_core_test_rx_with_tag()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -506,6 +515,7 @@ static void mctp_core_test_rx_with_tag_multifragment()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -553,6 +563,7 @@ static void mctp_core_test_rx_interleaved_tag_owner()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -587,6 +598,47 @@ static void mctp_core_test_rx_interleaved_tag_owner()
 	mctp_destroy(mctp);
 }
 
+/* Only header version 1 is accepted, ignoring the reserved upper bits */
+static void mctp_core_test_rx_header_version()
+{
+	struct mctp *mctp = NULL;
+	struct mctp_binding_test *binding = NULL;
+	struct test_params test_param;
+	static uint8_t test_payload[MCTP_BTU];
+	struct pktbuf pktbuf;
+	uint8_t flags_seq_tag;
+
+	memset(test_payload, 0, sizeof(test_payload));
+	test_param.seen = false;
+	test_param.message_size = 0;
+	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
+	mctp_set_rx_all(mctp, rx_message, &test_param);
+	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.dest = TEST_DEST_EID;
+	pktbuf.hdr.src = TEST_SRC_EID;
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | MCTP_HDR_FLAG_EOM |
+			MCTP_HDR_FLAG_TO | get_tag();
+
+	pktbuf.hdr.ver = 0;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	assert(!test_param.seen);
+
+	pktbuf.hdr.ver = 2;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	assert(!test_param.seen);
+
+	pktbuf.hdr.ver = 0xf0 | MCTP_HDR_VER_1;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	assert(test_param.seen);
+	assert(test_param.message_size == MCTP_BTU);
+
+	mctp_binding_test_destroy(binding);
+	mctp_destroy(mctp);
+}
+
 /*
  * This test case covers null destination eid. MCTP
  * daemon might query endpoint (i.e., Get Endpoint
@@ -608,6 +660,7 @@ static void mctp_core_test_rx_with_null_dst_eid()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_NULL_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -641,6 +694,7 @@ static void mctp_core_test_rx_with_broadcast_dst_eid()
 	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
 	mctp_set_rx_all(mctp, rx_message, &test_param);
 	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
 	pktbuf.hdr.dest = TEST_DEST_BROADCAST_EID;
 	pktbuf.hdr.src = TEST_SRC_EID;
 
@@ -742,6 +796,7 @@ static const struct {
 	TEST_CASE(mctp_core_test_rx_with_tag),
 	TEST_CASE(mctp_core_test_rx_with_tag_multifragment),
 	TEST_CASE(mctp_core_test_rx_interleaved_tag_owner),
+	TEST_CASE(mctp_core_test_rx_header_version),
 	TEST_CASE(mctp_core_test_rx_with_null_dst_eid),
 	TEST_CASE(mctp_core_test_rx_with_broadcast_dst_eid),
 	TEST_CASE(mctp_core_test_tx_alloc_tag),

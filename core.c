@@ -574,6 +574,13 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 
 	hdr = mctp_pktbuf_hdr(pkt);
 
+	/* drop packets with an unsupported header version */
+	if ((hdr->ver & MCTP_HDR_VER_MASK) != MCTP_HDR_VER_1) {
+		mctp_prdebug("Unsupported header version %d",
+			     hdr->ver & MCTP_HDR_VER_MASK);
+		goto out;
+	}
+
 	if (hdr->src == MCTP_EID_BROADCAST) {
 		/* drop packets with broadcast EID src */
 		goto out;

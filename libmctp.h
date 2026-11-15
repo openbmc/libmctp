@@ -27,6 +27,10 @@ struct mctp_hdr {
 	uint8_t flags_seq_tag;
 };
 
+/* Definitions for ver field */
+#define MCTP_HDR_VER_MASK (0xf)
+#define MCTP_HDR_VER_1	  (1)
+
 /* Definitions for flags_seq_tag field */
 #define MCTP_HDR_FLAG_SOM  (1 << 7)
 #define MCTP_HDR_FLAG_EOM  (1 << 6)

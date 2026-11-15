@@ -83,6 +83,7 @@ static void send_transport_control_message(void)
 	struct callback_data ctx;
 	static const struct msg_payload send_control_message_payload = {
 		.hdr = {
+			.ver = MCTP_HDR_VER_1,
 			.dest = eid_1,
 			.src = eid_2,
 			.flags_seq_tag = MCTP_HDR_FLAG_SOM | MCTP_HDR_FLAG_EOM,

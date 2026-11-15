@@ -51,6 +51,7 @@ static void mctp_binding_bridge_rx_flags(struct mctp_binding_bridge *binding,
 	assert(pkt);
 
 	hdr = mctp_pktbuf_hdr(pkt);
+	hdr->ver = MCTP_HDR_VER_1;
 	hdr->flags_seq_tag = flags_seq_tag;
 
 	/* arbitrary src/dest, as we're bridging */
