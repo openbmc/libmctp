@@ -168,9 +168,9 @@ static struct mctp_msg_ctx *mctp_msg_ctx_lookup(struct mctp *mctp, uint8_t src,
 	return NULL;
 }
 
-static struct mctp_msg_ctx *mctp_msg_ctx_create(struct mctp *mctp, uint8_t src,
-						uint8_t dest, uint8_t tag,
-						bool tag_owner)
+static struct mctp_msg_ctx *
+mctp_msg_ctx_create(struct mctp *mctp, const struct mctp_binding *binding,
+		    uint8_t src, uint8_t dest, uint8_t tag, bool tag_owner)
 {
 	struct mctp_msg_ctx *ctx = NULL;
 	unsigned int i;
@@ -190,6 +190,7 @@ static struct mctp_msg_ctx *mctp_msg_ctx_create(struct mctp *mctp, uint8_t src,
 	ctx->dest = dest;
 	ctx->tag = tag;
 	ctx->tag_owner = tag_owner;
+	ctx->timeout_ms = binding->reassembly_timeout_ms;
 
 	ctx->buf_size = 0;
 	ctx->buf_alloc_size = mctp->max_message_size;
@@ -206,6 +207,22 @@ static void mctp_msg_ctx_drop(struct mctp *mctp, struct mctp_msg_ctx *ctx)
 	/* Free and mark as unused */
 	__mctp_msg_free(ctx->buf, mctp);
 	ctx->buf = NULL;
+}
+
+/* Drop contexts that have had no packet for timeout_ms */
+static void mctp_msg_ctx_expire(struct mctp *mctp, uint64_t now)
+{
+	unsigned int i;
+
+	for (i = 0; i < ARRAY_SIZE(mctp->msg_ctxs); i++) {
+		struct mctp_msg_ctx *ctx = &mctp->msg_ctxs[i];
+		if (ctx->buf && ctx->timeout_ms &&
+		    now - ctx->last_rx >= ctx->timeout_ms) {
+			mctp_prdebug("Reassembly timeout, src %d tag %d",
+				     ctx->src, ctx->tag);
+			mctp_msg_ctx_drop(mctp, ctx);
+		}
+	}
 }
 
 static void mctp_msg_ctx_reset(struct mctp_msg_ctx *ctx)
@@ -557,6 +574,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 	uint8_t flags, exp_seq, seq, tag;
 	struct mctp_msg_ctx *ctx;
 	struct mctp_hdr *hdr;
+	uint64_t now = 0;
 	bool tag_owner;
 	size_t len;
 	void *p;
@@ -567,6 +585,12 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 	/* Drop packet if it was smaller than mctp hdr size */
 	if (mctp_pktbuf_size(pkt) < sizeof(struct mctp_hdr))
 		goto out;
+
+	/* Expire first, so a late packet cannot extend a stale message */
+	if (mctp->platform_now) {
+		now = mctp_now(mctp);
+		mctp_msg_ctx_expire(mctp, now);
+	}
 
 	if (mctp->capture)
 		mctp->capture(pkt, MCTP_MESSAGE_CAPTURE_INCOMING,
@@ -622,8 +646,8 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 		if (ctx) {
 			mctp_msg_ctx_reset(ctx);
 		} else {
-			ctx = mctp_msg_ctx_create(mctp, hdr->src, hdr->dest,
-						  tag, tag_owner);
+			ctx = mctp_msg_ctx_create(mctp, binding, hdr->src,
+						  hdr->dest, tag, tag_owner);
 			/* If context creation fails due to exhaution of contexts we
 			* can support, drop the packet */
 			if (!ctx) {
@@ -641,6 +665,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			mctp_msg_ctx_drop(mctp, ctx);
 		} else {
 			ctx->last_seq = seq;
+			ctx->last_rx = now;
 		}
 
 		break;
@@ -711,6 +736,7 @@ void mctp_bus_rx(struct mctp_binding *binding, struct mctp_pktbuf *pkt)
 			goto out;
 		}
 		ctx->last_seq = seq;
+		ctx->last_rx = now;
 
 		break;
 	}

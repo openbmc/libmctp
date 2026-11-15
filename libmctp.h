@@ -188,6 +188,8 @@ bool mctp_is_tx_ready(struct mctp *mctp, mctp_eid_t eid);
  *      * 0 - Success, pktbuf can be released
  *	* -EMSGSIZE - Packet exceeds binding MTU, pktbuf must be dropped
  *	* -EBUSY - Packet unable to be transmitted, pktbuf must be retained
+ * @reassembly_timeout_ms: Maximum gap between packets of a message, in
+ * milliseconds. 0 disables the timeout.
  */
 struct mctp_binding {
 	const char *name;
@@ -202,6 +204,7 @@ struct mctp_binding {
 	int (*tx)(struct mctp_binding *binding, struct mctp_pktbuf *pkt);
 	mctp_rx_fn control_rx;
 	void *control_rx_data;
+	uint32_t reassembly_timeout_ms;
 };
 
 void mctp_binding_set_tx_enabled(struct mctp_binding *binding, bool enable);
