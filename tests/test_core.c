@@ -63,6 +63,13 @@ static void rx_message(uint8_t eid __unused, bool tag_owner, uint8_t msg_tag,
 	param->tag_owner = tag_owner;
 }
 
+static uint64_t test_now_ms;
+
+static uint64_t test_now(void *ctx __unused)
+{
+	return test_now_ms;
+}
+
 static uint8_t get_sequence()
 {
 	static uint8_t pkt_seq = 0;
@@ -639,6 +646,158 @@ static void mctp_core_test_rx_header_version()
 	mctp_destroy(mctp);
 }
 
+/* A partial message is dropped after the binding's reassembly timeout */
+static void mctp_core_test_rx_reassembly_timeout()
+{
+	struct mctp *mctp = NULL;
+	struct mctp_binding_test *binding = NULL;
+	struct test_params test_param;
+	static uint8_t test_payload[3 * MCTP_BTU];
+	uint8_t tag = MCTP_HDR_FLAG_TO | get_tag();
+	struct pktbuf pktbuf;
+	uint8_t flags_seq_tag;
+
+	memset(test_payload, 0, sizeof(test_payload));
+	test_param.seen = false;
+	test_param.message_size = 0;
+	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
+	((struct mctp_binding *)binding)->reassembly_timeout_ms = 100;
+	mctp_set_now_op(mctp, test_now, NULL);
+	mctp_set_rx_all(mctp, rx_message, &test_param);
+	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
+	pktbuf.hdr.dest = TEST_DEST_EID;
+	pktbuf.hdr.src = TEST_SRC_EID;
+	test_now_ms = 1000;
+
+	/* Gaps just under the timeout are accepted */
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	test_now_ms += 99;
+	flags_seq_tag = (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	test_now_ms += 99;
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (2 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	assert(test_param.seen);
+	assert(test_param.message_size == 3 * MCTP_BTU);
+
+	/* A gap of the timeout drops the partial message */
+	test_param.seen = false;
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	test_now_ms += 100;
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	assert(!test_param.seen);
+
+	mctp_binding_test_destroy(binding);
+	mctp_destroy(mctp);
+}
+
+/* A binding without a reassembly timeout never drops a partial message */
+static void mctp_core_test_rx_reassembly_timeout_disabled()
+{
+	struct mctp *mctp = NULL;
+	struct mctp_binding_test *binding = NULL;
+	struct test_params test_param;
+	static uint8_t test_payload[2 * MCTP_BTU];
+	uint8_t tag = MCTP_HDR_FLAG_TO | get_tag();
+	struct pktbuf pktbuf;
+	uint8_t flags_seq_tag;
+
+	memset(test_payload, 0, sizeof(test_payload));
+	test_param.seen = false;
+	test_param.message_size = 0;
+	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
+	mctp_set_now_op(mctp, test_now, NULL);
+	mctp_set_rx_all(mctp, rx_message, &test_param);
+	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
+	pktbuf.hdr.dest = TEST_DEST_EID;
+	pktbuf.hdr.src = TEST_SRC_EID;
+	test_now_ms = 1000;
+
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	test_now_ms += 1000000;
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	assert(test_param.seen);
+	assert(test_param.message_size == 2 * MCTP_BTU);
+
+	mctp_binding_test_destroy(binding);
+	mctp_destroy(mctp);
+}
+
+/* Stale contexts are freed for a new message once the timeout passes */
+static void mctp_core_test_rx_reassembly_timeout_exhausted()
+{
+	struct mctp *mctp = NULL;
+	struct mctp_binding_test *binding = NULL;
+	struct test_params test_param;
+	static uint8_t test_payload[2 * MCTP_BTU];
+	uint8_t tag = MCTP_HDR_FLAG_TO | get_tag();
+	const uint8_t max_context_buffers = 16;
+	struct pktbuf pktbuf;
+	uint8_t flags_seq_tag;
+	uint8_t i;
+
+	memset(test_payload, 0, sizeof(test_payload));
+	test_param.seen = false;
+	test_param.message_size = 0;
+	mctp_test_stack_init(&mctp, &binding, TEST_DEST_EID);
+	((struct mctp_binding *)binding)->reassembly_timeout_ms = 100;
+	mctp_set_now_op(mctp, test_now, NULL);
+	mctp_set_rx_all(mctp, rx_message, &test_param);
+	memset(&pktbuf, 0, sizeof(pktbuf));
+	pktbuf.hdr.ver = MCTP_HDR_VER_1;
+	pktbuf.hdr.dest = TEST_DEST_EID;
+	test_now_ms = 1000;
+
+	/* Exhaust all 16 context buffers */
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	for (i = 0; i < max_context_buffers; i++) {
+		pktbuf.hdr.src = TEST_SRC_EID + i;
+		receive_one_fragment(binding, test_payload, MCTP_BTU,
+				     flags_seq_tag, &pktbuf);
+	}
+
+	pktbuf.hdr.src = TEST_SRC_EID + max_context_buffers;
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	assert(!test_param.seen);
+
+	test_now_ms += 100;
+	flags_seq_tag = MCTP_HDR_FLAG_SOM | (0 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+	flags_seq_tag = MCTP_HDR_FLAG_EOM | (1 << MCTP_HDR_SEQ_SHIFT) | tag;
+	receive_one_fragment(binding, test_payload, MCTP_BTU, flags_seq_tag,
+			     &pktbuf);
+
+	assert(test_param.seen);
+	assert(test_param.message_size == 2 * MCTP_BTU);
+
+	mctp_binding_test_destroy(binding);
+	mctp_destroy(mctp);
+}
+
 /*
  * This test case covers null destination eid. MCTP
  * daemon might query endpoint (i.e., Get Endpoint
@@ -797,6 +956,9 @@ static const struct {
 	TEST_CASE(mctp_core_test_rx_with_tag_multifragment),
 	TEST_CASE(mctp_core_test_rx_interleaved_tag_owner),
 	TEST_CASE(mctp_core_test_rx_header_version),
+	TEST_CASE(mctp_core_test_rx_reassembly_timeout),
+	TEST_CASE(mctp_core_test_rx_reassembly_timeout_disabled),
+	TEST_CASE(mctp_core_test_rx_reassembly_timeout_exhausted),
 	TEST_CASE(mctp_core_test_rx_with_null_dst_eid),
 	TEST_CASE(mctp_core_test_rx_with_broadcast_dst_eid),
 	TEST_CASE(mctp_core_test_tx_alloc_tag),
