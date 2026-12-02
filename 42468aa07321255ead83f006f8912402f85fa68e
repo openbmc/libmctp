@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7ebfcea0_4917eed2",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 1000009
+      },
+      "writtenOn": "2026-12-02T01:04:51Z",
+      "side": 1,
+      "message": "This seems a bit undercooked. I don\u0027t think there was a lack of formatting. Perhaps the formatting rules were changed? This didn\u0027t fail previously.\n\nCan you please be more precise with the description?",
+      "revId": "42468aa07321255ead83f006f8912402f85fa68e",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
