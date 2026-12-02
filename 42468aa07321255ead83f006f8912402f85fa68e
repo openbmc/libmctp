@@ -16,6 +16,24 @@
       "message": "This seems a bit undercooked. I don\u0027t think there was a lack of formatting. Perhaps the formatting rules were changed? This didn\u0027t fail previously.\n\nCan you please be more precise with the description?",
       "revId": "42468aa07321255ead83f006f8912402f85fa68e",
       "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4dcc5a42_e25d4015",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 1000397
+      },
+      "writtenOn": "2026-12-02T02:20:23Z",
+      "side": 1,
+      "message": "Triggering CI compilation error:\n```\ndiff --git a/astlpc.c b/astlpc.c\nindex 2f41f8d..1cc3328 100644\n--- a/astlpc.c\n+++ b/astlpc.c\n@@ -143,8 +143,8 @@ struct mctp_binding_astlpc {\n #define astlpc_prlog(ctx, lvl, fmt, ...)                                       \\\n \tdo {                                                                   \\\n \t\tbool __bmc \u003d ((ctx)-\u003emode \u003d\u003d MCTP_BINDING_ASTLPC_MODE_BMC);    \\\n-\t\tmctp_prlog(lvl, pr_fmt(\"%s: \" fmt), __bmc ? \"bmc\" : \"host\",    \\\n-\t\t\t   ##__VA_ARGS__);                                     \\\n+\t\tmctp_prlog(lvl, pr_fmt(\"%s: \" fmt),                            \\\n+\t\t\t   __bmc ? \"bmc\" : \"host\", ##__VA_ARGS__);             \\\n \t} while (0)\n \n #define astlpc_prerr(ctx, fmt, ...)                                            \\\nFormat: FAILED\nTraceback (most recent call last):\n  File \"/home/georgeliu/work/gerrit/openbmc/openbmc-build-scripts/scripts/unit-test.py\", line 1401, in \u003cmodule\u003e\n    check_call_cmd(\n    ~~~~~~~~~~~~~~^\n        os.path.join(\n        ^^^^^^^^^^^^^\n    ...\u003c2 lines\u003e...\n        CODE_SCAN_DIR,\n        ^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/georgeliu/work/gerrit/openbmc/openbmc-build-scripts/scripts/unit-test.py\", line 241, in check_call_cmd\n    check_call(cmd, **kwargs)\n    ~~~~~~~~~~^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 420, in check_call\n    raise CalledProcessError(retcode, cmd)\nsubprocess.CalledProcessError: Command \u0027(\u0027/home/georgeliu/work/gerrit/openbmc/openbmc-build-scripts/scripts/format-code.sh\u0027, \u0027/home/georgeliu/work/gerrit/openbmc/libmctp\u0027)\u0027 returned non-zero exit status 1.\nTraceback (most recent call last):\n  File \"/home/georgeliu/work/gerrit/openbmc/openbmc-build-scripts/scripts/dbus-unit-test.py\", line 109, in \u003cmodule\u003e\n    check_call(UNIT_TEST.split(\",\"), env\u003dos.environ)\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 420, in check_call\n    raise CalledProcessError(retcode, cmd)\nsubprocess.CalledProcessError: Command \u0027[\u0027/home/georgeliu/work/gerrit/openbmc/openbmc-build-scripts/scripts/unit-test.py\u0027, \u0027-w\u0027, \u0027/home/georgeliu/work/gerrit/openbmc\u0027, \u0027-p\u0027, \u0027libmctp\u0027, \u0027-b\u0027, \u0027master\u0027, \u0027-v\u0027]\u0027 returned non-zero exit status 1.\n```",
+      "parentUuid": "7ebfcea0_4917eed2",
+      "revId": "42468aa07321255ead83f006f8912402f85fa68e",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
     }
   ]
 }
