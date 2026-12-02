@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fe1450a0_32925a2e",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 22,
+      "author": {
+        "id": 1000009
+      },
+      "writtenOn": "2026-12-02T22:56:10Z",
+      "side": 1,
+      "message": "This is just the diff from CI, which is the same as the patch itself.\n\n\nWhat I was asking was for you to describe how the _tools_ that caused the error changed (which tools? from what version? to which version?).\n\nPlease remove this output from the commit message as well.",
+      "range": {
+        "startLine": 9,
+        "startChar": 0,
+        "endLine": 22,
+        "endChar": 3
+      },
+      "revId": "da9a9abcb813fd6ff8f6b8c8346ee0cfa9060f8f",
+      "serverId": "adbd0a64-1f21-4d83-b585-671fe73cb6e4"
+    }
+  ]
+}
